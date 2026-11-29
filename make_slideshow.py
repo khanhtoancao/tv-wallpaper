@@ -106,7 +106,7 @@ def panel(im, lines, x0, y0, right=False):
 def stamp(path, lines, gio, out):
     im = Image.open(path).convert("RGB").resize((1920, 1080)).convert("RGBA")
     im = panel(im, lines, 70, 50)
-    im = panel(im, gio, 70, 130, right=True)
+    im = panel(im, gio, 70, 210, right=True)
     im.convert("RGB").save(out, quality=90)
 
 def main():

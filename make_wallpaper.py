@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tạo hình nền TV kiểu macOS: dương lịch, âm lịch (chuẩn Việt Nam, UTC+7), thời tiết Ninh Bình."""
-import json, math, os, sys, urllib.request
+import json, math, os, sys, time, urllib.request
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -100,29 +100,52 @@ THU = ["Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy
 WMO = {0:"Trời quang",1:"Ít mây",2:"Có mây",3:"Nhiều mây",45:"Sương mù",48:"Sương mù",
        51:"Mưa phùn nhẹ",53:"Mưa phùn",55:"Mưa phùn dày",61:"Mưa nhỏ",63:"Mưa vừa",65:"Mưa to",
        80:"Mưa rào nhẹ",81:"Mưa rào",82:"Mưa rào mạnh",95:"Dông",96:"Dông, mưa đá",99:"Dông, mưa đá"}
+def _fetch(url):
+    for lan in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "tv-wallpaper/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return json.load(r)
+        except Exception as e:
+            print("Weather retry", lan + 1, url.split("/")[2], e, file=sys.stderr)
+            time.sleep(3)
+    return None
+
+def _open_meteo():
+    d = _fetch(f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}"
+               "&current=temperature_2m,relative_humidity_2m,weather_code"
+               "&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FBangkok&forecast_days=1")
+    if not d: return None
+    c = d["current"]
+    return {"t": round(c["temperature_2m"]), "h": c["relative_humidity_2m"],
+            "desc": WMO.get(c["weather_code"], ""),
+            "max": round(d["daily"]["temperature_2m_max"][0]),
+            "min": round(d["daily"]["temperature_2m_min"][0])}
+
+def _wttr():
+    d = _fetch("https://wttr.in/Ninh%20Binh?format=j1&lang=vi")
+    if not d: return None
+    c, t = d["current_condition"][0], d["weather"][0]
+    desc = (c.get("lang_vi") or c.get("weatherDesc") or [{"value": ""}])[0]["value"].strip()
+    return {"t": int(c["temp_C"]), "h": int(c["humidity"]), "desc": desc[:1].upper() + desc[1:],
+            "max": int(t["maxtempC"]), "min": int(t["mintempC"])}
+
 def get_weather():
-    url = (f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}"
-           "&current=temperature_2m,relative_humidity_2m,weather_code"
-           "&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FBangkok&forecast_days=1")
-    try:
-        d = None
-        for lan in range(4):
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": "tv-wallpaper/1.0"})
-                with urllib.request.urlopen(req, timeout=20) as r:
-                    d = json.load(r)
-                break
-            except Exception as e:
-                print("Weather retry", lan + 1, e, file=sys.stderr)
-                import time; time.sleep(5 * (lan + 1))
-        c = d["current"]
-        return {"t": round(c["temperature_2m"]), "h": c["relative_humidity_2m"],
-                "desc": WMO.get(c["weather_code"], ""),
-                "max": round(d["daily"]["temperature_2m_max"][0]),
-                "min": round(d["daily"]["temperature_2m_min"][0])}
-    except Exception as e:
-        print("Weather error:", e, file=sys.stderr)
-        return None
+    cache = "weather_cache.json"
+    if os.path.exists(cache):
+        try:
+            return json.load(open(cache))
+        except Exception:
+            pass
+    w = None
+    for src in (_open_meteo, _wttr):
+        try:
+            w = src()
+        except Exception as e:
+            print("Weather error:", src.__name__, e, file=sys.stderr)
+        if w: break
+    if w: json.dump(w, open(cache, "w"))
+    return w
 
 # ---------- Vẽ ----------
 def font(weight, size):

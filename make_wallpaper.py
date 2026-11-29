@@ -140,25 +140,29 @@ def main():
     jd = jd_from_date(dd, mm, yy)
     w = get_weather()
 
-    im = background().convert("RGBA")
-    panel = Image.new("RGBA", (W, H), (0, 0, 0, 0)); pd = ImageDraw.Draw(panel)
-    x0, y0 = 90, 80
-    pd.rounded_rectangle((x0 - 40, y0 - 30, x0 + 760, y0 + 420), 36, fill=(0, 0, 0, 80))
-    im = Image.alpha_composite(im, panel.filter(ImageFilter.GaussianBlur(2)))
-    d = ImageDraw.Draw(im); white = (255, 255, 255, 255); soft = (255, 255, 255, 200)
-
-    d.text((x0, y0), THU[now.weekday()], font=font("SemiBold", 44), fill=soft)
-    d.text((x0, y0 + 55), f"{dd:02d}", font=font("Bold", 150), fill=white)
-    d.text((x0 + 230, y0 + 95), f"tháng {mm}", font=font("Medium", 52), fill=white)
-    d.text((x0 + 230, y0 + 160), f"{yy}", font=font("Regular", 44), fill=soft)
-
     thang = ("nhuận " if leap else "") + THANG[lm - 1]
-    d.text((x0, y0 + 245), f"Âm lịch: {ld} tháng {thang}", font=font("Medium", 38), fill=white)
-    d.text((x0, y0 + 295), f"Ngày {can_chi_day(jd)} · Năm {can_chi_year(ly)}", font=font("Regular", 32), fill=soft)
-
+    lines = [
+        (f"{THU[now.weekday()]}, {dd} tháng {mm}, {yy}", font("SemiBold", 34), (255, 255, 255, 255)),
+        (f"Âm lịch {ld} tháng {thang} · Ngày {can_chi_day(jd)} · Năm {can_chi_year(ly)}", font("Regular", 24), (255, 255, 255, 215)),
+    ]
     if w:
-        d.text((x0, y0 + 350), f"{PLACE}  {w['t']}°C  {w['desc']}  ·  {w['min']}–{w['max']}°  ·  Ẩm {w['h']}%",
-               font=font("Regular", 30), fill=soft)
+        lines.append((f"{PLACE} {w['t']}°C · {w['desc']} · {w['min']}–{w['max']}° · Ẩm {w['h']}%", font("Regular", 24), (255, 255, 255, 215)))
+
+    im = background().convert("RGBA")
+    probe = ImageDraw.Draw(im)
+    x0, y0, gap, pad = 70, 40, 10, 22
+    widths = [probe.textbbox((0, 0), t, font=f)[2] for t, f, _ in lines]
+    heights = [probe.textbbox((0, 0), t, font=f)[3] for t, f, _ in lines]
+    box_w = max(widths) + pad * 2
+    box_h = sum(heights) + gap * (len(lines) - 1) + pad * 2
+    panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(panel).rounded_rectangle((x0 - pad, y0 - pad, x0 - pad + box_w, y0 - pad + box_h), 22, fill=(0, 0, 0, 70))
+    im = Image.alpha_composite(im, panel)
+    d = ImageDraw.Draw(im)
+    y = y0
+    for (t, f, c), h in zip(lines, heights):
+        d.text((x0, y), t, font=f, fill=c)
+        y += h + gap
 
     os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
     im.convert("RGB").save(OUT, quality=90)

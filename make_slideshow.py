@@ -15,7 +15,7 @@ def info_lines():
     jd = mw.jd_from_date(dd, mm, yy)
     w = mw.get_weather()
     thang = ("nhuận " if leap else "") + mw.THANG[lm - 1]
-    big, small = mw.font("SemiBold", 40), mw.font("Regular", 26)
+    big, small = mw.font("SemiBold", 46), mw.font("Regular", 30)
     white, soft = (255, 255, 255, 255), (255, 255, 255, 225)
     lines = [(mw.THU[now.weekday()], big, white),
              (f"{dd} tháng {mm}, {yy}", big, white),
@@ -60,7 +60,7 @@ def le_lines(small, gold, soft):
     today = datetime.now(timezone(timedelta(hours=mw.TZ))).date()
     lines = []
     hn, _ = le_ngay(today)
-    if hn: lines.append(("Hôm nay: " + ", ".join(hn), small, gold))
+    if hn: lines += [("Hôm nay:", small, gold), (", ".join(hn), small, gold)]
     for k in range(1, 120):
         d = today + timedelta(days=k)
         _, lon = le_ngay(d)
@@ -71,7 +71,7 @@ def le_lines(small, gold, soft):
     return lines
 
 GIO_HD = ["110100101100", "001101001011", "110011010010", "101100110100", "001011001101", "010010110011"]
-KHUNG = ["23–1", "1–3", "3–5", "5–7", "7–9", "9–11", "11–13", "13–15", "15–17", "17–19", "19–21", "21–23"]
+KHUNG = ["23–1h", "1–3h", "3–5h", "5–7h", "7–9h", "9–11h", "11–13h", "13–15h", "15–17h", "17–19h", "19–21h", "21–23h"]
 
 def gio_lines():
     now = datetime.now(timezone(timedelta(hours=mw.TZ)))
@@ -105,8 +105,8 @@ def panel(im, lines, x0, y0, right=False):
 
 def stamp(path, lines, gio, out):
     im = Image.open(path).convert("RGB").resize((1920, 1080)).convert("RGBA")
-    im = panel(im, lines, 70, 50)
-    im = panel(im, gio, 70, 210, right=True)
+    im = panel(im, lines, 60, 50)
+    im = panel(im, gio, 50, 210, right=True)
     im.convert("RGB").save(out, quality=90)
 
 def main():

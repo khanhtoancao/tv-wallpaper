@@ -1,0 +1,51 @@
+name: Cap nhat hinh nen TV
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # moi gio, phut 07 (UTC)
+  workflow_dispatch:      # cho phep bam chay tay
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cai font Inter (ho tro tieng Viet)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tao hinh nen
+        run: |
+          pip install -q pillow
+          python make_wallpaper.py public/wallpaper.jpg
+          echo '<html><body style="margin:0;background:#000"><img src="wallpaper.jpg" style="width:100%"></body></html>' > public/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # GitHub tu tat lich chay sau 60 ngay repo khong co hoat dong -> tu bat lai
+      - name: Giu workflow luon hoat dong
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/wallpaper.yml/enable" || true

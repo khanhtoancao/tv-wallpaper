@@ -44,6 +44,14 @@ jobs:
 
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Thu lai dang Pages neu loi
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
 
       # GitHub tu tat lich chay sau 60 ngay repo khong co hoat dong -> tu bat lai
       - name: Giu workflow luon hoat dong

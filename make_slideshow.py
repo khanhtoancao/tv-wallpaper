@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Video trình chiếu: mỗi ảnh 1 phút, có khung dương lịch, âm lịch, thời tiết ở nền mờ bên trái."""
-import glob, os, subprocess, sys
+import glob, os, subprocess, sys, zipfile
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw
 import make_wallpaper as mw
@@ -45,6 +45,8 @@ def stamp(path, lines, out):
     im.convert("RGB").save(out, quality=90)
 
 def main():
+    for z in glob.glob("photos/*.zip"):
+        zipfile.ZipFile(z).extractall("photos")
     photos = sorted(glob.glob("photos/*.jpg"))
     if not photos: sys.exit("Khong co anh trong thu muc photos/")
     lines = info_lines()

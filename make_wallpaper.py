@@ -105,8 +105,16 @@ def get_weather():
            "&current=temperature_2m,relative_humidity_2m,weather_code"
            "&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FBangkok&forecast_days=1")
     try:
-        with urllib.request.urlopen(url, timeout=15) as r:
-            d = json.load(r)
+        d = None
+        for lan in range(4):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "tv-wallpaper/1.0"})
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    d = json.load(r)
+                break
+            except Exception as e:
+                print("Weather retry", lan + 1, e, file=sys.stderr)
+                import time; time.sleep(5 * (lan + 1))
         c = d["current"]
         return {"t": round(c["temperature_2m"]), "h": c["relative_humidity_2m"],
                 "desc": WMO.get(c["weather_code"], ""),

@@ -3,6 +3,7 @@ name: Cap nhat hinh nen TV
 on:
   schedule:
     - cron: "7 * * * *"   # moi gio, phut 07 (UTC)
+    - cron: "1 17 * * *"  # 00:01 gio Viet Nam (doi ngay)
   workflow_dispatch:      # cho phep bam chay tay
 
 permissions:
